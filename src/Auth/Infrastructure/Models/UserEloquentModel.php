@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 use Src\Auth\Domain\Enums\Role;
 use Src\Receta\Infrastructure\Models\RecetaEloquentModel;
 use Src\Venta\Infrastructure\Models\VentaEloquentModel;
@@ -16,7 +17,7 @@ use Src\Venta\Infrastructure\Models\VentaEloquentModel;
 class UserEloquentModel extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     protected $table = 'users';
 

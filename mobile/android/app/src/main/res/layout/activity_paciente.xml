@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Nuevo paciente"
+            android:textColor="@color/slate_900"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Se guarda en el teléfono y se sube al sincronizar."
+            android:textColor="@color/slate_600"
+            android:textSize="13sp" />
+
+        <TextView
+            style="@style/SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Nombres" />
+
+        <EditText
+            android:id="@+id/nombresInput"
+            style="@style/FormField"
+            android:background="@drawable/bg_card"
+            android:hint="Nombres"
+            android:inputType="textPersonName" />
+
+        <TextView
+            style="@style/SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Apellidos" />
+
+        <EditText
+            android:id="@+id/apellidosInput"
+            style="@style/FormField"
+            android:background="@drawable/bg_card"
+            android:hint="Apellidos"
+            android:inputType="textPersonName" />
+
+        <TextView
+            style="@style/SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Tipo de documento" />
+
+        <Spinner
+            android:id="@+id/tipoSpinner"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:background="@drawable/bg_card"
+            android:paddingHorizontal="8dp" />
+
+        <TextView
+            style="@style/SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Número de documento" />
+
+        <EditText
+            android:id="@+id/numeroInput"
+            style="@style/FormField"
+            android:background="@drawable/bg_card"
+            android:hint="Ej. 1712345678"
+            android:inputType="text" />
+
+        <TextView
+            style="@style/SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Teléfono" />
+
+        <EditText
+            android:id="@+id/telefonoInput"
+            style="@style/FormField"
+            android:background="@drawable/bg_card"
+            android:hint="Opcional"
+            android:inputType="phone" />
+
+        <TextView
+            style="@style/SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Correo" />
+
+        <EditText
+            android:id="@+id/emailInput"
+            style="@style/FormField"
+            android:background="@drawable/bg_card"
+            android:hint="Opcional"
+            android:inputType="textEmailAddress" />
+
+        <TextView
+            style="@style/SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Fecha de nacimiento" />
+
+        <EditText
+            android:id="@+id/fechaInput"
+            style="@style/FormField"
+            android:background="@drawable/bg_card"
+            android:hint="AAAA-MM-DD"
+            android:inputType="date" />
+
+        <TextView
+            style="@style/SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Sexo" />
+
+        <Spinner
+            android:id="@+id/sexoSpinner"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:background="@drawable/bg_card"
+            android:paddingHorizontal="8dp" />
+
+        <TextView
+            style="@style/SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Dirección" />
+
+        <EditText
+            android:id="@+id/direccionInput"
+            style="@style/FormField"
+            android:background="@drawable/bg_card"
+            android:hint="Opcional"
+            android:inputType="textPostalAddress" />
+
+        <TextView
+            style="@style/SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Alergias" />
+
+        <EditText
+            android:id="@+id/alergiasInput"
+            style="@style/FormField"
+            android:background="@drawable/bg_card"
+            android:hint="Opcional"
+            android:inputType="text" />
+
+        <TextView
+            style="@style/SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Observaciones" />
+
+        <EditText
+            android:id="@+id/observacionesInput"
+            style="@style/FormField"
+            android:background="@drawable/bg_card"
+            android:hint="Opcional"
+            android:inputType="textMultiLine"
+            android:minLines="2" />
+
+        <Button
+            android:id="@+id/btnGuardar"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="18dp"
+            android:backgroundTint="@color/brand"
+            android:text="Guardar paciente"
+            android:textColor="@color/white"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/errorLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="@color/red"
+            android:textSize="13sp"
+            android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

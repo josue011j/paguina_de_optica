@@ -86,6 +86,7 @@ class VentaService
             }
 
             $venta = VentaEloquentModel::create([
+                'uuid' => $data['uuid'] ?? null,
                 'codigo' => null,
                 'paciente_id' => $data['paciente_id'],
                 'vendedor_id' => $vendedor->id,

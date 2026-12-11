@@ -19,6 +19,7 @@ class BoundedContextServiceProvider extends ServiceProvider
         'Proteccion',
         'Receta',
         'Venta',
+        'Mobile',
     ];
 
     public function boot(): void

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 use Src\Receta\Infrastructure\Models\RecetaEloquentModel;
 use Src\Venta\Infrastructure\Models\VentaEloquentModel;
 
@@ -20,6 +21,7 @@ class PacienteEloquentModel extends Model
     protected $table = 'pacientes';
 
     protected $fillable = [
+        'uuid',
         'nombres',
         'apellidos',
         'tipo_documento',
@@ -52,6 +54,15 @@ class PacienteEloquentModel extends Model
     public function getNombreCompletoAttribute(): string
     {
         return trim("{$this->nombres} {$this->apellidos}");
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $paciente): void {
+            if (blank($paciente->uuid)) {
+                $paciente->uuid = (string) Str::uuid();
+            }
+        });
     }
 
     public function recetas(): HasMany

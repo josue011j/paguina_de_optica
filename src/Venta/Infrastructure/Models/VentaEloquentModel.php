@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Str;
 use Src\Auth\Infrastructure\Models\UserEloquentModel;
 use Src\Luna\Infrastructure\Models\LunaEloquentModel;
 use Src\Marco\Infrastructure\Models\MarcoEloquentModel;
@@ -28,6 +29,7 @@ class VentaEloquentModel extends Model
     protected $table = 'ventas';
 
     protected $fillable = [
+        'uuid',
         'codigo',
         'paciente_id',
         'vendedor_id',
@@ -70,6 +72,12 @@ class VentaEloquentModel extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (self $venta): void {
+            if (blank($venta->uuid)) {
+                $venta->uuid = (string) Str::uuid();
+            }
+        });
+
         static::created(function (self $venta): void {
             if (blank($venta->codigo)) {
                 $venta->forceFill([
