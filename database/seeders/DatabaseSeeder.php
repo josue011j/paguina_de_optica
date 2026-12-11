@@ -191,7 +191,7 @@ class DatabaseSeeder extends Seeder
             $pacientes[$index + 1] = PacienteEloquentModel::create([
                 'nombres' => $nombres,
                 'apellidos' => $apellidos,
-                'tipo_documento' => 'DNI',
+                'tipo_documento' => 'Cédula de identidad',
                 'numero_documento' => $documento,
                 'fecha_nacimiento' => $fecha,
                 'sexo' => $sexo,

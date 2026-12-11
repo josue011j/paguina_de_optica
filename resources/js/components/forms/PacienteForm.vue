@@ -16,7 +16,7 @@ const esEdicion = computed(() => Boolean(props.paciente));
 const form = useForm({
     nombres: props.paciente?.nombres || '',
     apellidos: props.paciente?.apellidos || '',
-    tipo_documento: props.paciente?.tipo_documento || 'DNI',
+    tipo_documento: props.paciente?.tipo_documento || 'Cédula de identidad',
     numero_documento: props.paciente?.numero_documento || '',
     fecha_nacimiento: props.paciente?.fecha_nacimiento ? String(props.paciente.fecha_nacimiento).slice(0, 10) : '',
     sexo: props.paciente?.sexo || '',
@@ -60,14 +60,14 @@ const submit = () => {
 
                 <FormField label="Tipo de documento" :error="form.errors.tipo_documento" required>
                     <select v-model="form.tipo_documento" class="input">
-                        <option value="DNI">DNI</option>
-                        <option value="CE">Carné de extranjería</option>
+                        <option value="Cédula de identidad">Cédula de identidad</option>
                         <option value="Pasaporte">Pasaporte</option>
+                        <option value="RUC">RUC</option>
                     </select>
                 </FormField>
 
                 <FormField label="Número de documento" :error="form.errors.numero_documento" required>
-                    <input v-model="form.numero_documento" type="text" class="input" :class="{ 'input-error': form.errors.numero_documento }" placeholder="Ej. 45871236" />
+                    <input v-model="form.numero_documento" type="text" class="input" :class="{ 'input-error': form.errors.numero_documento }" placeholder="Ej. 1712345678" />
                 </FormField>
 
                 <FormField label="Fecha de nacimiento" :error="form.errors.fecha_nacimiento">

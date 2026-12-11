@@ -65,6 +65,9 @@ const cantidad = computed(() => Math.max(1, Number(form.cantidad) || 1));
 const subtotal = computed(() => precioUnitario.value * cantidad.value);
 const descuento = computed(() => Math.max(0, Number(form.descuento) || 0));
 const total = computed(() => Math.max(0, subtotal.value - descuento.value));
+const IVA_RATE = 0.15;
+const baseImponible = computed(() => Math.round((total.value / (1 + IVA_RATE)) * 100) / 100);
+const iva = computed(() => Math.round((total.value - baseImponible.value) * 100) / 100);
 
 const stockInsuficiente = computed(
     () => Boolean(marcoSeleccionado.value) && cantidad.value > Number(marcoSeleccionado.value.stock),
@@ -354,7 +357,7 @@ const submit = () => {
                             </select>
                         </FormField>
 
-                        <FormField label="Descuento (S/)" :error="form.errors.descuento">
+                        <FormField label="Descuento ($)" :error="form.errors.descuento">
                             <input v-model="form.descuento" type="number" min="0" step="0.10" class="input" placeholder="0.00" />
                         </FormField>
 
@@ -408,6 +411,14 @@ const submit = () => {
                             <div v-if="descuento > 0" class="flex items-center justify-between text-emerald-700">
                                 <span>Descuento</span>
                                 <span class="font-medium">− {{ money(descuento) }}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-500">Base imponible (sin IVA)</span>
+                                <span class="font-medium text-slate-800">{{ money(baseImponible) }}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-500">IVA 15% (incluido)</span>
+                                <span class="font-medium text-slate-800">{{ money(iva) }}</span>
                             </div>
                         </div>
 

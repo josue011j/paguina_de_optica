@@ -1,12 +1,12 @@
 export function money(value) {
-    return `S/ ${Number(value || 0).toLocaleString('es-PE', {
+    return `$ ${Number(value || 0).toLocaleString('es-EC', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     })}`;
 }
 
 export function decimal(value) {
-    return Number(value || 0).toLocaleString('es-PE', {
+    return Number(value || 0).toLocaleString('es-EC', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     });

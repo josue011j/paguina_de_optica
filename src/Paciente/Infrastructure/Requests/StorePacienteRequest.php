@@ -20,7 +20,7 @@ class StorePacienteRequest extends FormRequest
         return [
             'nombres' => ['required', 'string', 'max:100'],
             'apellidos' => ['required', 'string', 'max:100'],
-            'tipo_documento' => ['required', Rule::in(['DNI', 'CE', 'Pasaporte'])],
+            'tipo_documento' => ['required', Rule::in(['Cédula de identidad', 'Pasaporte', 'RUC', 'DNI', 'CE'])],
             'numero_documento' => ['required', 'string', 'max:30', 'unique:pacientes,numero_documento'],
             'fecha_nacimiento' => ['nullable', 'date', 'before:today'],
             'sexo' => ['nullable', Rule::in(['Masculino', 'Femenino', 'Otro'])],

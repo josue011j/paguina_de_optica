@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('nombres', 100);
             $table->string('apellidos', 100);
-            $table->string('tipo_documento', 20)->default('DNI');
+            $table->string('tipo_documento', 20)->default('Cédula de identidad');
             $table->string('numero_documento', 30)->unique();
             $table->date('fecha_nacimiento')->nullable();
             $table->string('sexo', 20)->nullable();

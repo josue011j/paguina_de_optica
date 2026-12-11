@@ -23,6 +23,8 @@ class VentaEloquentModel extends Model
     /** @use HasFactory<VentaFactory> */
     use HasFactory;
 
+    public const IVA_RATE = 0.15;
+
     protected $table = 'ventas';
 
     protected $fillable = [
@@ -43,10 +45,13 @@ class VentaEloquentModel extends Model
     ];
 
     protected $appends = [
+        'numero_factura',
         'estado_label',
         'estado_color',
         'metodo_pago_label',
         'fecha_label',
+        'base_imponible',
+        'iva',
     ];
 
     /**
@@ -92,6 +97,27 @@ class VentaEloquentModel extends Model
     public function getFechaLabelAttribute(): string
     {
         return $this->fecha?->format('d/m/Y') ?? '';
+    }
+
+    public function getNumeroFacturaAttribute(): string
+    {
+        return 'FAC-'.str_pad((string) $this->getKey(), 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Base imponible: el total pagado sin el IVA incluido en los precios.
+     */
+    public function getBaseImponibleAttribute(): float
+    {
+        return round((float) $this->total / (1 + self::IVA_RATE), 2);
+    }
+
+    /**
+     * IVA incluido en el total pagado (15%).
+     */
+    public function getIvaAttribute(): float
+    {
+        return round((float) $this->total - $this->base_imponible, 2);
     }
 
     public function paciente(): BelongsTo

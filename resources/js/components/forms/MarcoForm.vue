@@ -202,7 +202,7 @@ const submit = () => {
             </div>
 
             <div class="grid gap-4 sm:grid-cols-3">
-                <FormField label="Precio de venta (S/)" :error="form.errors.precio" required>
+                <FormField label="Precio de venta ($)" :error="form.errors.precio" required>
                     <input v-model="form.precio" type="number" min="0" step="0.01" class="input" :class="{ 'input-error': form.errors.precio }" placeholder="499.00" />
                 </FormField>
 

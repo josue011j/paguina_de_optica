@@ -46,7 +46,7 @@ const submit = () => {
                     <input v-model="form.nombre" type="text" class="input" :class="{ 'input-error': form.errors.nombre }" placeholder="Antirreflejo" />
                 </FormField>
 
-                <FormField label="Precio adicional (S/)" :error="form.errors.precio" required>
+                <FormField label="Precio adicional ($)" :error="form.errors.precio" required>
                     <input v-model="form.precio" type="number" min="0" step="0.01" class="input" :class="{ 'input-error': form.errors.precio }" placeholder="80.00" />
                 </FormField>
 

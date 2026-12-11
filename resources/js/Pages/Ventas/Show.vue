@@ -94,18 +94,23 @@ function print() {
         <div class="grid gap-5 xl:grid-cols-3">
             <div class="space-y-5 xl:col-span-2">
                 <div class="card print-area overflow-hidden">
-                    <div class="flex flex-col gap-4 border-b border-slate-100 bg-gradient-to-r from-brand-700 to-brand-900 px-5 py-6 text-white sm:flex-row sm:items-center sm:justify-between sm:px-7">
+                    <div class="flex flex-col gap-4 border-b border-slate-100 bg-gradient-to-r from-brand-700 to-brand-900 px-5 py-6 text-white sm:flex-row sm:items-start sm:justify-between sm:px-7">
                         <div class="flex items-center gap-3">
                             <span class="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20">
                                 <Glasses class="h-6 w-6" />
                             </span>
                             <div>
-                                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-200">Comprobante de venta</p>
-                                <p class="text-xl font-bold">{{ venta.codigo }}</p>
+                                <p class="text-lg font-bold leading-tight">Óptica Visión Clara</p>
+                                <p class="text-[11px] uppercase tracking-[0.18em] text-brand-200">Salud visual</p>
                             </div>
                         </div>
                         <div class="sm:text-right">
-                            <StatusBadge :label="venta.estado_label" :tone="venta.estado_color" class="!bg-white/10 !text-white !ring-white/30" />
+                            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-200">Factura</p>
+                            <p class="text-xl font-bold">{{ venta.numero_factura }}</p>
+                            <p class="mt-0.5 text-[11px] text-brand-100/80">Venta {{ venta.codigo }}</p>
+                            <div class="mt-2 sm:flex sm:justify-end">
+                                <StatusBadge :label="venta.estado_label" :tone="venta.estado_color" class="!bg-white/10 !text-white !ring-white/30" />
+                            </div>
                             <p class="mt-2 text-xs text-brand-100/80">{{ venta.fecha_label }}</p>
                         </div>
                     </div>
@@ -117,7 +122,8 @@ function print() {
                                 {{ venta.paciente?.nombres }} {{ venta.paciente?.apellidos }}
                             </p>
                             <p class="text-xs text-slate-500">
-                                {{ venta.paciente?.tipo_documento }} {{ venta.paciente?.numero_documento }}
+                                {{ venta.paciente?.tipo_documento || 'Cédula de identidad' }}:
+                                <span class="font-medium text-slate-600">{{ venta.paciente?.numero_documento }}</span>
                             </p>
                             <p v-if="venta.paciente?.telefono" class="text-xs text-slate-500">{{ venta.paciente.telefono }}</p>
                         </div>
@@ -140,7 +146,7 @@ function print() {
                                     <tr>
                                         <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Descripción</th>
                                         <th class="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Cantidad</th>
-                                        <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Precio</th>
+                                        <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">Precio (IVA incl.)</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
@@ -190,17 +196,28 @@ function print() {
 
                         <div class="mt-4 flex flex-col items-end gap-2 text-sm">
                             <div class="flex w-full max-w-xs items-center justify-between">
-                                <span class="text-slate-500">Subtotal</span>
+                                <span class="text-slate-500">Subtotal (IVA incluido)</span>
                                 <span class="font-medium text-slate-800">{{ money(venta.subtotal) }}</span>
                             </div>
                             <div v-if="Number(venta.descuento) > 0" class="flex w-full max-w-xs items-center justify-between text-emerald-700">
                                 <span>Descuento</span>
                                 <span class="font-medium">− {{ money(venta.descuento) }}</span>
                             </div>
+                            <div class="flex w-full max-w-xs items-center justify-between border-t border-slate-100 pt-2">
+                                <span class="text-slate-500">Base imponible (sin IVA)</span>
+                                <span class="font-medium text-slate-800">{{ money(venta.base_imponible) }}</span>
+                            </div>
+                            <div class="flex w-full max-w-xs items-center justify-between">
+                                <span class="text-slate-500">IVA 15%</span>
+                                <span class="font-medium text-slate-800">{{ money(venta.iva) }}</span>
+                            </div>
                             <div class="flex w-full max-w-xs items-center justify-between border-t border-slate-200 pt-2">
-                                <span class="font-semibold text-slate-600">Total pagado</span>
+                                <span class="font-semibold text-slate-600">Total a pagar</span>
                                 <span class="text-xl font-bold text-brand-700">{{ money(venta.total) }}</span>
                             </div>
+                            <p class="w-full max-w-xs text-right text-[11px] text-slate-400">
+                                Precios en dólares (USD). El IVA del 15% está incluido en el valor pagado.
+                            </p>
                         </div>
 
                         <div v-if="venta.notas" class="mt-5 rounded-xl border border-slate-200 px-4 py-3">
@@ -209,7 +226,7 @@ function print() {
                         </div>
 
                         <p class="mt-6 text-center text-[11px] text-slate-400">
-                            Gracias por confiar en Óptica Visión Clara · Documento generado por el sistema
+                            Gracias por confiar en Óptica Visión Clara · Factura generada por el sistema · Valores en USD
                         </p>
                     </div>
                 </div>

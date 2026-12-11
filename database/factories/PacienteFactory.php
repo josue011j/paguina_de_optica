@@ -20,8 +20,8 @@ class PacienteFactory extends Factory
         return [
             'nombres' => fake()->firstName(),
             'apellidos' => fake()->lastName(),
-            'tipo_documento' => 'DNI',
-            'numero_documento' => fake()->unique()->numerify('########'),
+            'tipo_documento' => 'Cédula de identidad',
+            'numero_documento' => fake()->unique()->numerify('##########'),
             'fecha_nacimiento' => fake()->dateTimeBetween('-70 years', '-8 years')->format('Y-m-d'),
             'sexo' => fake()->randomElement(['Masculino', 'Femenino']),
             'telefono' => fake()->numerify('9########'),

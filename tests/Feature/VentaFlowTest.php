@@ -48,6 +48,36 @@ class VentaFlowTest extends TestCase
         $this->assertSame(80.0, (float) $venta->protecciones()->first()->pivot->precio);
     }
 
+    public function test_invoice_breakdown_includes_iva_15_percent(): void
+    {
+        $vendedor = UserEloquentModel::factory()->vendedor()->create();
+        $paciente = PacienteEloquentModel::factory()->create();
+        $marco = MarcoEloquentModel::factory()->create(['precio' => 60, 'stock' => 3]);
+        $luna = LunaEloquentModel::factory()->create(['precio' => 40]);
+
+        $this->actingAs($vendedor)->post(route('ventas.store'), [
+            'paciente_id' => $paciente->id,
+            'marco_id' => $marco->id,
+            'luna_id' => $luna->id,
+            'cantidad' => 1,
+            'metodo_pago' => 'efectivo',
+            'estado' => 'pendiente',
+            'fecha' => now()->toDateString(),
+        ]);
+
+        $venta = VentaEloquentModel::query()->firstOrFail();
+
+        $this->assertSame(100.0, (float) $venta->total);
+        $this->assertSame('FAC-000001', $venta->numero_factura);
+        $this->assertSame(86.96, $venta->base_imponible);
+        $this->assertSame(13.04, $venta->iva);
+        $this->assertSame(100.0, round($venta->base_imponible + $venta->iva, 2));
+
+        $this->actingAs($vendedor)
+            ->get(route('ventas.show', $venta))
+            ->assertOk();
+    }
+
     public function test_sale_without_stock_is_rejected(): void
     {
         $vendedor = UserEloquentModel::factory()->vendedor()->create();
