@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Src\Auth\Infrastructure\Models\UserEloquentModel;
 
@@ -55,6 +56,25 @@ class ApiAuthController extends Controller
         $request->user()->currentAccessToken()?->delete();
 
         return response()->json(['message' => 'Sesión cerrada.']);
+    }
+
+    /**
+     * Genera un enlace firmado para abrir la web dentro de la app con la sesión iniciada.
+     */
+    public function webSession(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        abort_if(! $user || ! $user->activo, 403, 'Tu cuenta no está disponible.');
+
+        URL::forceRootUrl($request->root());
+
+        return response()->json([
+            'url' => URL::temporarySignedRoute('movil.entrar', now()->addMinutes(10), [
+                'user' => $user->id,
+                'to' => (string) $request->input('to', '/dashboard'),
+            ]),
+        ]);
     }
 
     /**

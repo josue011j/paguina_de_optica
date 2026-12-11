@@ -92,6 +92,9 @@ public class LoginActivity extends AppCompatActivity {
                 if (user != null) {
                     String roleLabel = user.optString("role_label", user.optString("role", ""));
                     session.setUser(user.optString("name", ""), roleLabel);
+
+                    JSONObject permissions = user.optJSONObject("permissions");
+                    session.setPermissions(permissions == null ? "" : permissions.toString());
                 }
 
                 runOnUiThread(this::abrirPrincipal);

@@ -2,15 +2,16 @@ package com.ropcti.movil;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.BaseAdapter;
 import android.widget.Button;
-import android.widget.ListView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +20,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int REQUEST_VENTA = 1001;
     private static final int REQUEST_PACIENTE = 1002;
+    private static final int MODULOS_POR_FILA = 3;
 
     private Session session;
     private Db db;
@@ -26,11 +28,11 @@ public class MainActivity extends AppCompatActivity {
     private TextView userLabel;
     private TextView syncStatus;
     private TextView emptyView;
-    private ListView listVentas;
+    private TextView btnVerVentas;
+    private LinearLayout modulosContainer;
+    private LinearLayout ventasContainer;
     private Button btnSync;
 
-    private final List<Models.Venta> ventas = new ArrayList<>();
-    private VentaAdapter adapter;
     private boolean sincronizando;
 
     @Override
@@ -50,11 +52,10 @@ public class MainActivity extends AppCompatActivity {
         userLabel = findViewById(R.id.userLabel);
         syncStatus = findViewById(R.id.syncStatus);
         emptyView = findViewById(R.id.emptyView);
-        listVentas = findViewById(R.id.listVentas);
+        btnVerVentas = findViewById(R.id.btnVerVentas);
+        modulosContainer = findViewById(R.id.modulosContainer);
+        ventasContainer = findViewById(R.id.ventasContainer);
         btnSync = findViewById(R.id.btnSync);
-
-        adapter = new VentaAdapter();
-        listVentas.setAdapter(adapter);
 
         findViewById(R.id.btnNuevaVenta).setOnClickListener(view ->
             startActivityForResult(new Intent(this, VentaActivity.class), REQUEST_VENTA));
@@ -62,11 +63,15 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnNuevoPaciente).setOnClickListener(view ->
             startActivityForResult(new Intent(this, PacienteActivity.class), REQUEST_PACIENTE));
 
+        btnVerVentas.setOnClickListener(view ->
+            startActivity(new Intent(this, VentasActivity.class)));
+
         btnSync.setOnClickListener(view -> sincronizar());
         findViewById(R.id.btnSalir).setOnClickListener(view -> cerrarSesion());
 
         mostrarUsuario();
-        cargarVentas();
+        construirModulos();
+        cargarUltimasVentas();
         sincronizar();
     }
 
@@ -76,7 +81,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (session != null && session.isLogged()) {
             mostrarUsuario();
-            cargarVentas();
+            cargarUltimasVentas();
         }
     }
 
@@ -85,7 +90,7 @@ public class MainActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
 
         if (resultCode == RESULT_OK) {
-            cargarVentas();
+            cargarUltimasVentas();
             sincronizar();
         }
     }
@@ -102,12 +107,138 @@ public class MainActivity extends AppCompatActivity {
         userLabel.setText(texto);
     }
 
-    private void cargarVentas() {
-        ventas.clear();
-        ventas.addAll(db.ventas());
-        adapter.notifyDataSetChanged();
+    private void construirModulos() {
+        List<String[]> modulos = new ArrayList<>();
+        modulos.add(new String[]{"Inicio", "/dashboard"});
 
-        emptyView.setVisibility(ventas.isEmpty() ? View.VISIBLE : View.GONE);
+        if (session.can("viewPatients")) {
+            modulos.add(new String[]{"Pacientes", "/pacientes"});
+        }
+
+        if (session.can("viewSales")) {
+            modulos.add(new String[]{"Ventas", "/ventas"});
+        }
+
+        if (session.can("viewCatalog")) {
+            modulos.add(new String[]{"Marcos", "/marcos"});
+            modulos.add(new String[]{"Lunas", "/lunas"});
+            modulos.add(new String[]{"Protecciones", "/protecciones"});
+        }
+
+        if (session.can("viewRecetas") || session.can("manageRecetas")) {
+            modulos.add(new String[]{"Recetas", "/recetas"});
+        }
+
+        if (session.can("viewReports")) {
+            modulos.add(new String[]{"Reportes", "/reportes"});
+        }
+
+        if (session.can("manageUsers")) {
+            modulos.add(new String[]{"Usuarios", "/usuarios"});
+        }
+
+        modulosContainer.removeAllViews();
+
+        for (int i = 0; i < modulos.size(); i += MODULOS_POR_FILA) {
+            LinearLayout fila = new LinearLayout(this);
+            fila.setOrientation(LinearLayout.HORIZONTAL);
+            fila.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            for (int j = i; j < i + MODULOS_POR_FILA; j++) {
+                if (j < modulos.size()) {
+                    fila.addView(crearModulo(modulos.get(j)[0], modulos.get(j)[1]));
+                } else {
+                    fila.addView(crearEspacio());
+                }
+            }
+
+            modulosContainer.addView(fila);
+        }
+    }
+
+    private TextView crearModulo(String titulo, String ruta) {
+        TextView tarjeta = new TextView(this);
+        tarjeta.setText(titulo);
+        tarjeta.setGravity(Gravity.CENTER);
+        tarjeta.setTextSize(13);
+        tarjeta.setTextColor(getColor(R.color.slate_900));
+        tarjeta.setBackgroundResource(R.drawable.bg_module);
+        tarjeta.setMinHeight(dp(58));
+
+        int padding = dp(10);
+        tarjeta.setPadding(padding, padding, padding, padding);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        int margen = dp(4);
+        params.setMargins(margen, margen, margen, margen);
+        tarjeta.setLayoutParams(params);
+
+        tarjeta.setOnClickListener(view -> abrirModulo(ruta, titulo));
+
+        return tarjeta;
+    }
+
+    private View crearEspacio() {
+        View espacio = new View(this);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        int margen = dp(4);
+        params.setMargins(margen, margen, margen, margen);
+        espacio.setLayoutParams(params);
+
+        return espacio;
+    }
+
+    private void abrirModulo(String ruta, String titulo) {
+        syncStatus.setText("Abriendo " + titulo + "...");
+
+        new Thread(() -> {
+            try {
+                Api api = new Api(session.getServerUrl(), session.getToken());
+                JSONObject body = new JSONObject();
+                body.put("to", ruta);
+
+                JSONObject response = api.post("/api/web-session", body);
+                String url = response.optString("url", "");
+
+                if (url.isEmpty()) {
+                    throw new Exception("No se pudo abrir el módulo.");
+                }
+
+                runOnUiThread(() -> {
+                    syncStatus.setText("Módulo abierto: " + titulo);
+
+                    Intent intent = new Intent(this, WebViewActivity.class);
+                    intent.putExtra(WebViewActivity.EXTRA_URL, url);
+                    intent.putExtra(WebViewActivity.EXTRA_TITLE, titulo);
+                    startActivity(intent);
+                });
+            } catch (Exception exception) {
+                String message = exception.getMessage() == null
+                    ? "No se pudo conectar con el servidor."
+                    : exception.getMessage();
+
+                runOnUiThread(() -> syncStatus.setText(message));
+            }
+        }).start();
+    }
+
+    private void cargarUltimasVentas() {
+        ventasContainer.removeAllViews();
+
+        List<Models.Venta> todas = db.ventas();
+        int limite = Math.min(5, todas.size());
+
+        for (int i = 0; i < limite; i++) {
+            ventasContainer.addView(VentaItem.crear(getLayoutInflater(), ventasContainer, todas.get(i)));
+        }
+
+        boolean vacio = todas.isEmpty();
+        emptyView.setVisibility(vacio ? View.VISIBLE : View.GONE);
+        btnVerVentas.setVisibility(vacio ? View.GONE : View.VISIBLE);
 
         int pendientes = db.contarPendientes();
         if (!sincronizando && pendientes > 0) {
@@ -141,7 +272,7 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
 
-            cargarVentas();
+            cargarUltimasVentas();
             mostrarUsuario();
         });
     }
@@ -170,68 +301,7 @@ public class MainActivity extends AppCompatActivity {
         finish();
     }
 
-    private class VentaAdapter extends BaseAdapter {
-
-        @Override
-        public int getCount() {
-            return ventas.size();
-        }
-
-        @Override
-        public Object getItem(int position) {
-            return ventas.get(position);
-        }
-
-        @Override
-        public long getItemId(int position) {
-            return position;
-        }
-
-        @Override
-        public View getView(int position, View convertView, ViewGroup parent) {
-            View view = convertView;
-
-            if (view == null) {
-                view = getLayoutInflater().inflate(R.layout.item_venta, parent, false);
-            }
-
-            Models.Venta venta = ventas.get(position);
-
-            TextView titulo = view.findViewById(R.id.ventaTitulo);
-            TextView total = view.findViewById(R.id.ventaTotal);
-            TextView detalle = view.findViewById(R.id.ventaDetalle);
-            TextView estado = view.findViewById(R.id.ventaEstado);
-
-            titulo.setText(venta.pacienteNombre.isEmpty() ? "Paciente" : venta.pacienteNombre);
-            total.setText(Formato.money(venta.total));
-
-            StringBuilder linea = new StringBuilder();
-            linea.append(Formato.fechaBonita(venta.fecha));
-
-            if (!venta.lunaNombre.isEmpty()) {
-                linea.append(" · ").append(venta.lunaNombre);
-            }
-
-            if (!venta.marcoNombre.isEmpty()) {
-                linea.append(" · ").append(venta.marcoNombre);
-            }
-
-            linea.append(" · x").append(venta.cantidad);
-            detalle.setText(linea.toString());
-
-            if (Db.ESTADO_PENDIENTE.equals(venta.syncState)) {
-                estado.setText("Pendiente de subir");
-                estado.setTextColor(getColor(R.color.amber));
-            } else if (Db.ESTADO_ERROR.equals(venta.syncState)) {
-                estado.setText("No se subió: " + venta.error);
-                estado.setTextColor(getColor(R.color.red));
-            } else {
-                String factura = venta.numeroFactura == null ? "" : venta.numeroFactura;
-                estado.setText(factura.isEmpty() ? "Sincronizada" : "Sincronizada · " + factura);
-                estado.setTextColor(getColor(R.color.green));
-            }
-
-            return view;
-        }
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 }

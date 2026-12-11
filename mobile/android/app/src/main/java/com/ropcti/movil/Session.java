@@ -41,6 +41,24 @@ public class Session {
         prefs.edit().putString("user_name", name).putString("user_role", role).apply();
     }
 
+    public void setPermissions(String json) {
+        prefs.edit().putString("permissions", json == null ? "" : json).apply();
+    }
+
+    public boolean can(String permission) {
+        String raw = prefs.getString("permissions", "");
+
+        if (raw == null || raw.isEmpty()) {
+            return true;
+        }
+
+        try {
+            return new org.json.JSONObject(raw).optBoolean(permission, false);
+        } catch (Exception exception) {
+            return true;
+        }
+    }
+
     public String getLastSync() {
         String value = prefs.getString("last_sync", null);
         return value == null || value.isEmpty() ? null : value;
@@ -59,6 +77,7 @@ public class Session {
             .remove("token")
             .remove("user_name")
             .remove("user_role")
+            .remove("permissions")
             .remove("last_sync")
             .apply();
     }

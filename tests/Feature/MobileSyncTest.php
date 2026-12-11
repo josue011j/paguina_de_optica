@@ -133,4 +133,40 @@ class MobileSyncTest extends TestCase
             ->postJson('/api/sync/ventas', ['ventas' => []])
             ->assertStatus(403);
     }
+
+    public function test_web_session_link_logs_the_user_into_the_web_app(): void
+    {
+        $user = UserEloquentModel::factory()->vendedor()->create();
+
+        $url = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/web-session', ['to' => '/pacientes'])
+            ->assertOk()
+            ->json('url');
+
+        $this->assertIsString($url);
+        $this->assertStringContainsString('/movil/entrar', $url);
+
+        $this->get($url)->assertRedirect('/pacientes');
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    public function test_web_session_link_cannot_redirect_outside_the_app(): void
+    {
+        $user = UserEloquentModel::factory()->vendedor()->create();
+
+        $url = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/web-session', ['to' => 'https://sitio-malicioso.com'])
+            ->assertOk()
+            ->json('url');
+
+        $this->get($url)->assertRedirect('/dashboard');
+    }
+
+    public function test_web_session_link_requires_a_valid_signature(): void
+    {
+        $user = UserEloquentModel::factory()->vendedor()->create();
+
+        $this->get('/movil/entrar?user='.$user->id.'&to=/dashboard')
+            ->assertForbidden();
+    }
 }
