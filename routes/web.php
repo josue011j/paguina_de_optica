@@ -2,10 +2,15 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ReportesController;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Src\Auth\Infrastructure\Models\UserEloquentModel;
+
+Route::get('/', function (): RedirectResponse {
+    return redirect()->route(Auth::check() ? 'dashboard' : 'login');
+});
 
 Route::get('/movil/entrar', function (Request $request) {
     abort_unless($request->hasValidSignature(), 403);
