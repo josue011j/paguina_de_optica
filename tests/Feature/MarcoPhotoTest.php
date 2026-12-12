@@ -44,9 +44,12 @@ class MarcoPhotoTest extends TestCase
 
     private function foto(string $name = 'marco.png'): UploadedFile
     {
-        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+        return UploadedFile::fake()->createWithContent($name, $this->pngBytes());
+    }
 
-        return UploadedFile::fake()->createWithContent($name, $png);
+    private function pngBytes(): string
+    {
+        return base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
     }
 
     public function test_admin_can_upload_a_photo_when_creating_a_marco(): void
@@ -61,12 +64,62 @@ class MarcoPhotoTest extends TestCase
 
         $marco = MarcoEloquentModel::query()->firstOrFail();
 
-        $this->assertNotNull($marco->foto);
-        Storage::disk('public')->assertExists($marco->foto);
-        $this->assertStringContainsString('/storage/', (string) $marco->foto_url);
+        $this->assertTrue($marco->tiene_foto);
+        $this->assertNull($marco->foto);
+        $this->assertStringContainsString("/marcos/{$marco->id}/foto", (string) $marco->foto_url);
+
+        $this->assertDatabaseHas('marco_fotos', [
+            'marco_id' => $marco->id,
+            'mime' => 'image/png',
+        ]);
+        $this->assertSame($this->pngBytes(), base64_decode($marco->fotoArchivo()->firstOrFail()->contenido));
     }
 
-    public function test_replacing_the_photo_deletes_the_previous_file(): void
+    public function test_the_photo_is_served_from_the_database(): void
+    {
+        $admin = UserEloquentModel::factory()->dueno()->create();
+
+        $this->actingAs($admin)->post(route('marcos.store'), $this->marcoPayload([
+            'foto' => $this->foto('marco.png'),
+        ]));
+
+        $marco = MarcoEloquentModel::query()->firstOrFail();
+
+        $response = $this->actingAs($admin)->get(route('marcos.foto', $marco));
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'image/png');
+        $this->assertSame($this->pngBytes(), $response->getContent());
+    }
+
+    public function test_guests_cannot_see_the_photo(): void
+    {
+        $admin = UserEloquentModel::factory()->dueno()->create();
+
+        $this->actingAs($admin)->post(route('marcos.store'), $this->marcoPayload([
+            'foto' => $this->foto('marco.png'),
+        ]));
+
+        $marco = MarcoEloquentModel::query()->firstOrFail();
+
+        auth()->logout();
+
+        $this->get(route('marcos.foto', $marco))->assertRedirect(route('login'));
+    }
+
+    public function test_marco_without_photo_returns_not_found(): void
+    {
+        $admin = UserEloquentModel::factory()->dueno()->create();
+
+        $this->actingAs($admin)->post(route('marcos.store'), $this->marcoPayload());
+
+        $marco = MarcoEloquentModel::query()->firstOrFail();
+
+        $this->actingAs($admin)->get(route('marcos.foto', $marco))->assertNotFound();
+        $this->assertNull($marco->foto_url);
+    }
+
+    public function test_replacing_the_photo_overwrites_the_stored_image(): void
     {
         $admin = UserEloquentModel::factory()->dueno()->create();
 
@@ -75,17 +128,13 @@ class MarcoPhotoTest extends TestCase
         ]));
 
         $marco = MarcoEloquentModel::query()->firstOrFail();
-        $fotoAnterior = $marco->foto;
 
         $this->actingAs($admin)->put(route('marcos.update', $marco), $this->marcoPayload([
-            'foto' => $this->foto('nueva.png'),
+            'foto' => UploadedFile::fake()->createWithContent('nueva.png', $this->pngBytes().'nueva'),
         ]))->assertRedirect(route('marcos.index'));
 
-        $marco->refresh();
-
-        $this->assertNotSame($fotoAnterior, $marco->foto);
-        Storage::disk('public')->assertMissing($fotoAnterior);
-        Storage::disk('public')->assertExists($marco->foto);
+        $this->assertDatabaseCount('marco_fotos', 1);
+        $this->assertTrue($marco->fresh()->tiene_foto);
     }
 
     public function test_admin_can_remove_the_photo(): void
@@ -97,14 +146,16 @@ class MarcoPhotoTest extends TestCase
         ]));
 
         $marco = MarcoEloquentModel::query()->firstOrFail();
-        $foto = $marco->foto;
 
         $this->actingAs($admin)->put(route('marcos.update', $marco), $this->marcoPayload([
             'eliminar_foto' => true,
         ]))->assertRedirect(route('marcos.index'));
 
-        $this->assertNull($marco->fresh()->foto);
-        Storage::disk('public')->assertMissing($foto);
+        $marco->refresh();
+
+        $this->assertFalse($marco->tiene_foto);
+        $this->assertNull($marco->foto_url);
+        $this->assertDatabaseCount('marco_fotos', 0);
     }
 
     public function test_only_images_are_accepted_as_photo(): void

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 use Src\Venta\Infrastructure\Models\VentaEloquentModel;
 
@@ -32,6 +33,7 @@ class MarcoEloquentModel extends Model
         'stock_minimo',
         'descripcion',
         'foto',
+        'tiene_foto',
         'activo',
     ];
 
@@ -51,6 +53,7 @@ class MarcoEloquentModel extends Model
             'stock' => 'integer',
             'stock_minimo' => 'integer',
             'activo' => 'boolean',
+            'tiene_foto' => 'boolean',
         ];
     }
 
@@ -66,7 +69,16 @@ class MarcoEloquentModel extends Model
 
     public function getFotoUrlAttribute(): ?string
     {
+        if ($this->tiene_foto) {
+            return route('marcos.foto', ['marco' => $this->id]);
+        }
+
         return $this->foto ? Storage::disk('public')->url($this->foto) : null;
+    }
+
+    public function fotoArchivo(): HasOne
+    {
+        return $this->hasOne(MarcoFotoEloquentModel::class, 'marco_id');
     }
 
     public function scopeActivos(Builder $query): Builder

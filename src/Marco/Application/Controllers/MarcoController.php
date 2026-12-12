@@ -5,16 +5,18 @@ namespace Src\Marco\Application\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
-use Inertia\Response;
+use Inertia\Response as InertiaResponse;
 use Src\Marco\Infrastructure\Models\MarcoEloquentModel;
 use Src\Marco\Infrastructure\Requests\StoreMarcoRequest;
 use Src\Marco\Infrastructure\Requests\UpdateMarcoRequest;
 
 class MarcoController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): InertiaResponse
     {
         $search = trim((string) $request->input('search'));
         $marca = (string) $request->input('marca');
@@ -60,27 +62,27 @@ class MarcoController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(): InertiaResponse
     {
         return Inertia::render('Marcos/Create');
     }
 
     public function store(StoreMarcoRequest $request): RedirectResponse
     {
-        $data = $request->safe()->except(['foto', 'eliminar_foto']);
+        $marco = MarcoEloquentModel::create(
+            $request->safe()->except(['foto', 'eliminar_foto'])
+        );
 
         if ($request->hasFile('foto')) {
-            $data['foto'] = $request->file('foto')->store('marcos', 'public');
+            $this->guardarFoto($marco, $request->file('foto'));
         }
-
-        MarcoEloquentModel::create($data);
 
         return redirect()
             ->route('marcos.index')
             ->with('success', 'Marco agregado al inventario.');
     }
 
-    public function edit(MarcoEloquentModel $marco): Response
+    public function edit(MarcoEloquentModel $marco): InertiaResponse
     {
         return Inertia::render('Marcos/Edit', [
             'marco' => $marco,
@@ -89,19 +91,14 @@ class MarcoController extends Controller
 
     public function update(UpdateMarcoRequest $request, MarcoEloquentModel $marco): RedirectResponse
     {
-        $data = $request->safe()->except(['foto', 'eliminar_foto']);
-        $fotoAnterior = $marco->foto;
+        $marco->update(
+            $request->safe()->except(['foto', 'eliminar_foto'])
+        );
 
         if ($request->hasFile('foto')) {
-            $data['foto'] = $request->file('foto')->store('marcos', 'public');
+            $this->guardarFoto($marco, $request->file('foto'));
         } elseif ($request->boolean('eliminar_foto')) {
-            $data['foto'] = null;
-        }
-
-        $marco->update($data);
-
-        if (($fotoAnterior !== null) && ($fotoAnterior !== $marco->foto)) {
-            Storage::disk('public')->delete($fotoAnterior);
+            $this->eliminarFoto($marco);
         }
 
         return redirect()
@@ -117,14 +114,63 @@ class MarcoController extends Controller
                 ->with('error', 'No se puede eliminar un marco con ventas registradas. Puedes marcarlo como inactivo.');
         }
 
-        if ($marco->foto) {
-            Storage::disk('public')->delete($marco->foto);
-        }
+        $this->eliminarFoto($marco, guardar: false);
 
         $marco->delete();
 
         return redirect()
             ->route('marcos.index')
             ->with('success', 'Marco eliminado del inventario.');
+    }
+
+    public function foto(MarcoEloquentModel $marco): Response
+    {
+        $foto = $marco->fotoArchivo;
+
+        abort_if($foto === null, 404, 'Este marco no tiene foto.');
+
+        return response(base64_decode($foto->contenido), 200, [
+            'Content-Type' => $foto->mime,
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
+
+    /**
+     * Guarda la foto del marco en la base de datos.
+     */
+    private function guardarFoto(MarcoEloquentModel $marco, UploadedFile $archivo): void
+    {
+        $marco->fotoArchivo()->updateOrCreate([], [
+            'mime' => $archivo->getMimeType() ?: 'image/jpeg',
+            'contenido' => base64_encode((string) $archivo->get()),
+        ]);
+
+        if ($marco->foto) {
+            Storage::disk('public')->delete($marco->foto);
+        }
+
+        $marco->forceFill([
+            'foto' => null,
+            'tiene_foto' => true,
+        ])->save();
+    }
+
+    /**
+     * Quita la foto del marco de la base de datos y del disco.
+     */
+    private function eliminarFoto(MarcoEloquentModel $marco, bool $guardar = true): void
+    {
+        $marco->fotoArchivo()->delete();
+
+        if ($marco->foto) {
+            Storage::disk('public')->delete($marco->foto);
+        }
+
+        if ($guardar) {
+            $marco->forceFill([
+                'foto' => null,
+                'tiene_foto' => false,
+            ])->save();
+        }
     }
 }

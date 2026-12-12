@@ -5,6 +5,7 @@ use Src\Marco\Application\Controllers\MarcoController;
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/marcos', [MarcoController::class, 'index'])->name('marcos.index');
+    Route::get('/marcos/{marco}/foto', [MarcoController::class, 'foto'])->name('marcos.foto');
 
     Route::middleware('role:admin')->group(function (): void {
         Route::get('/marcos/crear', [MarcoController::class, 'create'])->name('marcos.create');
